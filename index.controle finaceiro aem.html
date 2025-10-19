@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Colaborador - A&M Produções</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom and animation styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .hidden {
+            display: none;
+        }
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+        /* Confetti Animation */
+        #confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1050;
+        }
+        .confetti {
+            position: absolute;
+            bottom: -50px;
+            opacity: 0;
+            animation: rise 4s ease-in-out forwards;
+        }
+        .confetti.balloon {
+            width: 25px;
+            height: 35px;
+            border-radius: 50%;
+        }
+        .confetti.piece {
+             width: 8px;
+            height: 15px;
+        }
+
+        @keyframes rise {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Modal styles */
+        .modal-backdrop {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 antialiased">
+
+    <!-- Confetti Container -->
+    <div id="confetti-container"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed top-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg opacity-0 transform translate-y-2 transition-all duration-300 z-[1051]">
+        Solicitação enviada ao administrador!
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-[1000]">
+        <div class="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-blue-500"></div>
+    </div>
+
+    <!-- Login View -->
+    <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700">
+            <div class="text-center mb-8">
+                <img src="https://placehold.co/200x80/1F2937/FFFFFF?text=A%26M+Produções&font=inter" alt="Logo A&M Produções" class="mx-auto h-16 mb-6 rounded-md">
+                <h1 id="auth-title" class="text-3xl font-bold text-white">Acesso do Colaborador</h1>
+                <p class="text-gray-400 mt-2">Faça login para continuar</p>
+            </div>
+            <form id="auth-form">
+                <div class="mb-4">
+                    <label for="email" class="block text-sm font-medium text-gray-300 mb-2">Email</label>
+                    <input type="email" id="email" name="email" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div class="mb-6 relative">
+                    <label for="password" class="block text-sm font-medium text-gray-300 mb-2">Senha</label>
+                    <input type="password" id="password" name="password" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <div id="password-toggle" class="absolute inset-y-0 right-0 top-7 pr-3 flex items-center text-sm leading-5 cursor-pointer">
+                        <svg id="eye-open" class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        <svg id="eye-closed" class="h-6 w-6 text-gray-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 .91-2.932 3.284-5.32 6.042-6.326M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9.986 9.986 0 00-2.036-4.996M3 12c.91 2.932 3.284 5.32 6.042 6.326m11.92-1.326A10.007 10.007 0 0021 12M1 1l22 22"></path></svg>
+                    </div>
+                </div>
+                <p id="auth-error" class="text-red-500 text-sm mb-4 text-center hidden"></p>
+                <button id="auth-button" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Entrar</button>
+            </form>
+            <p id="auth-toggle" class="text-center text-sm text-gray-400 mt-6 cursor-pointer">
+                Não tem uma conta? <span class="font-medium text-blue-400 hover:text-blue-500">Cadastre-se</span>
+            </p>
+            <div class="my-6 flex items-center">
+                <div class="flex-grow border-t border-gray-600"></div>
+                <span class="flex-shrink mx-4 text-gray-400 text-sm">OU</span>
+                <div class="flex-grow border-t border-gray-600"></div>
+            </div>
+            <button id="google-signin-btn" class="w-full flex items-center justify-center bg-white hover:bg-gray-200 text-gray-800 font-bold py-3 px-4 rounded-lg transition duration-300 shadow-md">
+                <svg class="w-5 h-5 mr-3" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path><path fill="#34A853" d="M24,48c5.455,0,10.373-1.833,13.886-4.919l-5.657-5.657C30.019,39.196,27.222,40,24,40c-5.223,0-9.65-3.343-11.303-8H7.06C8.75,38.309,15.72,44,24,44z"></path><path fill="#FBBC05" d="M7.06,28H12.7c-1.652-4.657-1.652-10.343,0-15H7.06C4.167,17.653,4.167,30.347,7.06,28z"></path><path fill="#EA4335" d="M24,8c5.223,0,9.65,3.343,11.303,8h5.637C39.25,9.691,32.28,4,24,4V8z"></path></svg>
+                Entrar com Google
+            </button>
+        </div>
+    </div>
+
+    <!-- Profile Setup View -->
+    <div id="profile-setup-view" class="hidden min-h-screen flex items-center justify-center p-4">
+         <div class="w-full max-w-lg bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700">
+            <h1 class="text-3xl font-bold text-white mb-2">Complete seu Perfil</h1>
+            <p class="text-gray-400 mb-6">Este é seu primeiro acesso. Por favor, preencha seus dados.</p>
+            <form id="profile-setup-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="fullName" class="block text-sm font-medium text-gray-300 mb-2">Nome Completo</label>
+                        <input type="text" id="fullName" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-300 mb-2">Telefone</label>
+                        <input type="tel" id="phone" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="address" class="block text-sm font-medium text-gray-300 mb-2">Endereço</label>
+                        <input type="text" id="address" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="city" class="block text-sm font-medium text-gray-300 mb-2">Cidade</label>
+                        <input type="text" id="city" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="role" class="block text-sm font-medium text-gray-300 mb-2">Cargo</label>
+                        <select id="role" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Selecione seu cargo</option>
+                            <option value="auxiliar_gravacao">Auxiliar de Gravação de Vídeo</option>
+                            <option value="editor_video">Editor de Vídeo</option>
+                            <option value="auxiliar_editor">Auxiliar e Editor de Vídeo</option>
+                            <option value="marketing">Marketing</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Salvar e Acessar Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="hidden">
+        <header class="bg-gray-800/80 backdrop-blur-sm shadow-md sticky top-0 z-40 border-b border-gray-700">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                       <img src="https://placehold.co/150x50/1F2937/FFFFFF?text=A%26M+Produções&font=inter" alt="Logo A&M Produções" class="h-10 rounded-md">
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm font-medium">Olá, <span id="user-name-header"></span></span>
+                        <button id="profile-button" class="text-sm font-medium text-blue-400 hover:text-blue-500 transition">Meu Perfil</button>
+                        <button id="logout-button" class="bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-2 px-4 rounded-lg transition duration-300">Sair</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+            <h1 class="text-3xl font-bold text-white mb-6">Dashboard de Desempenho</h1>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h3 class="text-gray-400 text-sm font-medium">Clientes Únicos Atendidos</h3>
+                    <p id="unique-clients" class="text-3xl font-bold mt-2">0</p>
+                </div>
+                 <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h3 class="text-gray-400 text-sm font-medium">Trabalhos (Últimos 7 dias)</h3>
+                    <p id="jobs-last-7-days" class="text-3xl font-bold mt-2">0</p>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h3 class="text-gray-400 text-sm font-medium">Saldo a Receber</h3>
+                    <p id="total-receivable" class="text-3xl font-bold mt-2 text-blue-400">R$ 0,00</p>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h3 class="text-gray-400 text-sm font-medium">Total Adiantado</h3>
+                    <p id="total-advanced" class="text-3xl font-bold mt-2 text-yellow-400">R$ 0,00</p>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h3 class="text-gray-400 text-sm font-medium">Recebido (Mês Atual)</h3>
+                    <p id="total-received" class="text-3xl font-bold mt-2 text-green-400">R$ 0,00</p>
+                </div>
+            </div>
+            
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8">
+                <h2 class="text-xl font-semibold mb-4">Evolução de Faturamento Mensal</h2>
+                <div class="h-80"><canvas id="performance-chart"></canvas></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-1 bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h2 class="text-xl font-semibold mb-4">Registrar Novo Trabalho</h2>
+                    <form id="add-job-form">
+                        <div class="mb-4">
+                            <label for="clientName" class="block text-sm font-medium text-gray-300 mb-2">Nome do Cliente</label>
+                            <input type="text" id="clientName" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="jobType" class="block text-sm font-medium text-gray-300 mb-2">Tipo de Trabalho</label>
+                            <select id="jobType" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                <option value="Reels">Reels</option>
+                                <option value="Vídeo de Conteúdo">Vídeo de Conteúdo</option>
+                                <option value="Vídeo Institucional">Vídeo Institucional</option>
+                                <option value="Vídeo de Aulas">Vídeo de Aulas</option>
+                                <option value="outro">Outro</option>
+                            </select>
+                        </div>
+                         <div id="custom-job-type-container" class="mb-4 hidden">
+                            <label for="customJobType" class="block text-sm font-medium text-gray-300 mb-2">Especifique o tipo</label>
+                            <input type="text" id="customJobType" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="mb-4">
+                            <label for="jobValue" class="block text-sm font-medium text-gray-300 mb-2">Valor do Vídeo (R$)</label>
+                            <input type="number" step="0.01" id="jobValue" placeholder="Ex: 150.50" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg transition duration-300">Adicionar</button>
+                    </form>
+                </div>
+                <div class="lg:col-span-2 bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <h2 class="text-xl font-semibold mb-2">Ranking de Colaboradores</h2>
+                    <p id="ranking-leader" class="text-sm text-yellow-400 mb-4 h-5"></p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-700/50">
+                                <tr>
+                                    <th class="p-3 text-sm font-semibold tracking-wide">#</th>
+                                    <th class="p-3 text-sm font-semibold tracking-wide">Colaborador</th>
+                                    <th class="p-3 text-sm font-semibold tracking-wide">Vídeos Editados</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ranking-table">
+                                <tr><td colspan="3" class="p-4 text-center text-gray-400">Carregando ranking...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8">
+                 <h2 class="text-xl font-semibold mb-4">Todos os Registros</h2>
+                 <div class="overflow-x-auto">
+                     <table class="w-full text-left">
+                        <thead class="bg-gray-700/50">
+                            <tr>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Data</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Cliente</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Tipo</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Valor</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Status</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs-table">
+                           <tr><td colspan="6" class="p-4 text-center text-gray-400">Nenhum trabalho registrado.</td></tr>
+                        </tbody>
+                     </table>
+                 </div>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                 <h2 class="text-xl font-semibold mb-4">Histórico de Pagamentos</h2>
+                 <div class="overflow-x-auto">
+                     <table class="w-full text-left">
+                        <thead class="bg-gray-700/50">
+                            <tr>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Data do Pagamento</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Cliente</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Tipo</th>
+                                <th class="p-3 text-sm font-semibold tracking-wide">Valor Pago</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payment-history-table">
+                           <tr><td colspan="4" class="p-4 text-center text-gray-400">Nenhum pagamento recebido.</td></tr>
+                        </tbody>
+                     </table>
+                 </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Job Modal -->
+    <div id="edit-job-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-[1001] hidden modal-backdrop">
+        <div class="w-full max-w-lg bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700 modal-content transform scale-95">
+            <h2 class="text-2xl font-bold text-white mb-6">Editar Registro</h2>
+            <form id="edit-job-form">
+                <input type="hidden" id="editJobId">
+                <div class="mb-4">
+                    <label for="editClientName" class="block text-sm font-medium text-gray-300 mb-2">Nome do Cliente</label>
+                    <input type="text" id="editClientName" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div class="mb-4">
+                    <label for="editJobType" class="block text-sm font-medium text-gray-300 mb-2">Tipo de Trabalho</label>
+                    <select id="editJobType" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="Reels">Reels</option>
+                        <option value="Vídeo de Conteúdo">Vídeo de Conteúdo</option>
+                        <option value="Vídeo Institucional">Vídeo Institucional</option>
+                        <option value="Vídeo de Aulas">Vídeo de Aulas</option>
+                        <option value="outro">Outro</option>
+                    </select>
+                </div>
+                <div id="edit-custom-job-type-container" class="mb-4 hidden">
+                    <label for="editCustomJobType" class="block text-sm font-medium text-gray-300 mb-2">Especifique o tipo</label>
+                    <input type="text" id="editCustomJobType" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="mb-6">
+                    <label for="editJobValue" class="block text-sm font-medium text-gray-300 mb-2">Valor do Vídeo (R$)</label>
+                    <input type="number" step="0.01" id="editJobValue" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-edit-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Delete Request Modal -->
+    <div id="delete-request-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-[1001] hidden modal-backdrop">
+        <div class="w-full max-w-lg bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700 modal-content transform scale-95">
+            <h2 class="text-2xl font-bold text-white mb-4">Solicitar Exclusão</h2>
+            <p class="text-gray-400 mb-6">Por favor, informe o motivo da exclusão. O administrador será notificado.</p>
+            <form id="delete-request-form">
+                 <input type="hidden" id="deleteJobId">
+                 <div>
+                    <label for="deleteReason" class="block text-sm font-medium text-gray-300 mb-2">Motivo</label>
+                    <textarea id="deleteReason" rows="3" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+                 </div>
+                 <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancel-delete-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition">Enviar Solicitação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-[1001] hidden modal-backdrop">
+        <div class="w-full max-w-lg bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700 modal-content transform scale-95">
+            <h2 class="text-2xl font-bold text-white mb-6">Editar Perfil</h2>
+            <form id="edit-profile-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="editFullName" class="block text-sm font-medium text-gray-300 mb-2">Nome Completo</label>
+                        <input type="text" id="editFullName" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="editPhone" class="block text-sm font-medium text-gray-300 mb-2">Telefone</label>
+                        <input type="tel" id="editPhone" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="editAddress" class="block text-sm font-medium text-gray-300 mb-2">Endereço</label>
+                        <input type="text" id="editAddress" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label for="editCity" class="block text-sm font-medium text-gray-300 mb-2">Cidade</label>
+                        <input type="text" id="editCity" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="editRole" class="block text-sm font-medium text-gray-300 mb-2">Cargo</label>
+                        <select id="editRole" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="auxiliar_gravacao">Auxiliar de Gravação de Vídeo</option>
+                            <option value="editor_video">Editor de Vídeo</option>
+                            <option value="auxiliar_editor">Auxiliar e Editor de Vídeo</option>
+                            <option value="marketing">Marketing</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancel-edit-profile-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, collection, onSnapshot, query, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyC6pqGRM6eZR2iP3VSkcpcJ-6HyYB6uxwA",
+          authDomain: "controle-aem-producoes.firebaseapp.com",
+          projectId: "controle-aem-producoes",
+          storageBucket: "controle-aem-producoes.firebasestorage.app",
+          messagingSenderId: "424956088719",
+          appId: "1:424956088719:web:57444d146f0c85aedd3bfa"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // General elements
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const confettiContainer = document.getElementById('confetti-container');
+        const toastNotification = document.getElementById('toast-notification');
+
+        // Views
+        const loginView = document.getElementById('login-view');
+        const profileSetupView = document.getElementById('profile-setup-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        
+        // Auth
+        const authForm = document.getElementById('auth-form');
+        const authError = document.getElementById('auth-error');
+        const authTitle = document.getElementById('auth-title');
+        const authButton = document.getElementById('auth-button');
+        const authToggle = document.getElementById('auth-toggle');
+        const googleSignInBtn = document.getElementById('google-signin-btn');
+        const passwordInput = document.getElementById('password');
+        const passwordToggle = document.getElementById('password-toggle');
+        const eyeOpen = document.getElementById('eye-open');
+        const eyeClosed = document.getElementById('eye-closed');
+        const logoutButton = document.getElementById('logout-button');
+        const profileButton = document.getElementById('profile-button');
+
+        // Profile Setup
+        const profileSetupForm = document.getElementById('profile-setup-form');
+        
+        // Dashboard
+        const userNameHeader = document.getElementById('user-name-header');
+        const uniqueClientsEl = document.getElementById('unique-clients');
+        const jobsLast7DaysEl = document.getElementById('jobs-last-7-days');
+        const totalReceivableEl = document.getElementById('total-receivable');
+        const totalReceivedEl = document.getElementById('total-received');
+        const totalAdvancedEl = document.getElementById('total-advanced');
+        const rankingTable = document.getElementById('ranking-table');
+        const rankingLeader = document.getElementById('ranking-leader');
+        const jobsTable = document.getElementById('jobs-table');
+        const paymentHistoryTable = document.getElementById('payment-history-table');
+
+        // Add Job Form
+        const addJobForm = document.getElementById('add-job-form');
+        const jobTypeSelect = document.getElementById('jobType');
+        const customJobTypeContainer = document.getElementById('custom-job-type-container');
+
+        // Edit Job Modal
+        const editJobModal = document.getElementById('edit-job-modal');
+        const editJobForm = document.getElementById('edit-job-form');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const editJobTypeSelect = document.getElementById('editJobType');
+        const editCustomJobTypeContainer = document.getElementById('edit-custom-job-type-container');
+        
+        // Delete Request Modal
+        const deleteRequestModal = document.getElementById('delete-request-modal');
+        const deleteRequestForm = document.getElementById('delete-request-form');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        
+        // Edit Profile Modal
+        const editProfileModal = document.getElementById('edit-profile-modal');
+        const editProfileForm = document.getElementById('edit-profile-form');
+        const cancelEditProfileBtn = document.getElementById('cancel-edit-profile-btn');
+
+
+        let currentUser = null;
+        let currentUserData = null;
+        let jobsUnsubscribe = null;
+        let rankingUnsubscribe = null;
+        let isLoginMode = true;
+        let performanceChart = null;
+        let allJobs = [];
+
+        const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        const formatDate = (timestamp) => timestamp ? timestamp.toDate().toLocaleDateString('pt-BR') : 'N/A';
+        const formatDateTime = (timestamp) => timestamp ? timestamp.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'N/A';
+        
+        const showView = (viewName) => {
+            ['login', 'profile-setup', 'dashboard'].forEach(v => document.getElementById(`${v}-view`).classList.add('hidden'));
+            document.getElementById(`${viewName}-view`).classList.remove('hidden');
+        };
+        const showLoading = (isLoading) => loadingSpinner.classList.toggle('hidden', !isLoading);
+
+        const showToast = (message) => {
+            toastNotification.textContent = message;
+            toastNotification.classList.remove('opacity-0', 'translate-y-2');
+            setTimeout(() => {
+                 toastNotification.classList.add('opacity-0', 'translate-y-2');
+            }, 3000);
+        }
+
+        const showModal = (modalElement) => {
+            modalElement.classList.remove('hidden');
+            setTimeout(() => {
+                modalElement.classList.remove('opacity-0');
+                modalElement.querySelector('.modal-content').classList.remove('scale-95');
+            }, 10);
+        };
+
+        const hideModal = (modalElement) => {
+             modalElement.classList.add('opacity-0');
+             modalElement.querySelector('.modal-content').classList.add('scale-95');
+             setTimeout(() => {
+                modalElement.classList.add('hidden');
+            }, 300);
+        }
+        
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                const userDocRef = doc(db, "collaborators", user.uid);
+                const userDocSnap = await getDoc(userDocRef);
+
+                if (userDocSnap.exists() && userDocSnap.data().profileComplete) {
+                    currentUserData = userDocSnap.data();
+                    userNameHeader.textContent = currentUserData.fullName.split(' ')[0];
+                    showView('dashboard');
+                    listenToJobs();
+                    listenToRanking();
+                } else {
+                    showView('profile-setup');
+                }
+            } else {
+                currentUser = null;
+                currentUserData = null;
+                if(jobsUnsubscribe) jobsUnsubscribe();
+                if(rankingUnsubscribe) rankingUnsubscribe();
+                showView('login');
+            }
+            showLoading(false);
+        });
+
+        function initializeEventListeners() {
+            authForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading(true);
+                const email = authForm.email.value;
+                const password = passwordInput.value;
+                authError.classList.add('hidden');
+                try {
+                    if (isLoginMode) await signInWithEmailAndPassword(auth, email, password);
+                    else await createUserWithEmailAndPassword(auth, email, password);
+                } catch (error) {
+                    authError.textContent = 'Ocorreu um erro. Verifique seus dados.';
+                    authError.classList.remove('hidden');
+                    showLoading(false);
+                }
+            });
+            
+            authToggle.addEventListener('click', () => {
+                isLoginMode = !isLoginMode;
+                authError.classList.add('hidden');
+                authForm.reset();
+                authTitle.textContent = isLoginMode ? 'Acesso do Colaborador' : 'Crie sua Conta';
+                authButton.textContent = isLoginMode ? 'Entrar' : 'Cadastrar';
+                authToggle.innerHTML = isLoginMode ? `Não tem uma conta? <span class="font-medium text-blue-400 hover:text-blue-500">Cadastre-se</span>` : `Já tem uma conta? <span class="font-medium text-blue-400 hover:text-blue-500">Entrar</span>`;
+            });
+
+            googleSignInBtn.addEventListener('click', async () => {
+                showLoading(true);
+                const provider = new GoogleAuthProvider();
+                try { await signInWithPopup(auth, provider); } 
+                catch (error) {
+                    authError.textContent = `Erro com o Google: ${error.message}`;
+                    authError.classList.remove('hidden');
+                    showLoading(false);
+                }
+            });
+
+            passwordToggle.addEventListener('click', () => {
+                const isPassword = passwordInput.type === 'password';
+                passwordInput.type = isPassword ? 'text' : 'password';
+                eyeOpen.classList.toggle('hidden', isPassword);
+                eyeClosed.classList.toggle('hidden', !isPassword);
+            });
+
+            logoutButton.addEventListener('click', () => {
+                signOut(auth);
+            });
+        }
+        
+        initializeEventListeners();
+
+
+        profileSetupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading(true);
+            const fullName = profileSetupForm.fullName.value;
+            const profileData = {
+                fullName: fullName,
+                phone: profileSetupForm.phone.value,
+                address: profileSetupForm.address.value,
+                city: profileSetupForm.city.value,
+                role: profileSetupForm.role.value,
+                profileComplete: true,
+                createdAt: serverTimestamp()
+            };
+
+            try {
+                const userDocRef = doc(db, "collaborators", currentUser.uid);
+                await setDoc(userDocRef, profileData, { merge: true });
+
+                const rankingDocRef = doc(db, "rankings", currentUser.uid);
+                await setDoc(rankingDocRef, {
+                    fullName: fullName,
+                    totalVideos: 0,
+                    lastUpdate: serverTimestamp()
+                });
+
+                currentUserData = profileData;
+                userNameHeader.textContent = fullName.split(' ')[0];
+                showView('dashboard');
+                listenToJobs();
+                listenToRanking();
+            } catch (error) {
+                console.error("Profile Setup Error: ", error);
+                alert("Ocorreu um erro ao salvar seu perfil.");
+            } finally {
+                showLoading(false);
+            }
+        });
+        
+        jobTypeSelect.addEventListener('change', (e) => {
+            customJobTypeContainer.classList.toggle('hidden', e.target.value !== 'outro');
+            customJobTypeContainer.querySelector('input').required = e.target.value === 'outro';
+        });
+        
+        editJobTypeSelect.addEventListener('change', (e) => {
+            editCustomJobTypeContainer.classList.toggle('hidden', e.target.value !== 'outro');
+            editCustomJobTypeContainer.querySelector('input').required = e.target.value === 'outro';
+        });
+
+        addJobForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            let jobType = jobTypeSelect.value;
+            if (jobType === 'outro') {
+                jobType = addJobForm.customJobType.value;
+            }
+
+            const jobData = {
+                clientName: addJobForm.clientName.value,
+                jobType: jobType,
+                value: parseFloat(addJobForm.jobValue.value),
+                createdAt: serverTimestamp(),
+                paidAt: null,
+                status: 'registrado'
+            };
+            try {
+                const jobsCollectionRef = collection(db, "collaborators", currentUser.uid, "jobs");
+                await addDoc(jobsCollectionRef, jobData);
+                addJobForm.reset();
+                customJobTypeContainer.classList.add('hidden');
+                triggerConfetti(); // Fire animation!
+            } catch (error) {
+                alert("Ocorreu um erro ao registrar o trabalho.");
+            }
+        });
+
+        function listenToJobs() {
+            if (jobsUnsubscribe) jobsUnsubscribe();
+            const jobsCollectionRef = collection(db, "collaborators", currentUser.uid, "jobs");
+            const q = query(jobsCollectionRef);
+            jobsUnsubscribe = onSnapshot(q, (snapshot) => {
+                allJobs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderDashboard(allJobs);
+
+                const rankingDocRef = doc(db, "rankings", currentUser.uid);
+                setDoc(rankingDocRef, { fullName: currentUserData.fullName, totalVideos: allJobs.length, lastUpdate: serverTimestamp() }, { merge: true });
+            });
+        }
+
+        function listenToRanking() {
+            if (rankingUnsubscribe) rankingUnsubscribe();
+            const rankingCollectionRef = collection(db, "rankings");
+            const q = query(rankingCollectionRef);
+            rankingUnsubscribe = onSnapshot(q, (snapshot) => {
+                const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderRankingTable(users);
+            });
+        }
+        
+        function renderDashboard(jobs) {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            
+            const currentMonthJobs = jobs.filter(job => {
+                const jobDate = job.createdAt?.toDate();
+                return jobDate && jobDate.getMonth() === currentMonth && jobDate.getFullYear() === currentYear;
+            });
+            
+            const uniqueClients = new Set(jobs.map(j => j.clientName.toLowerCase().trim()));
+            const jobsLast7Days = jobs.filter(j => j.createdAt?.toDate() > sevenDaysAgo).length;
+            
+            const totalReceivable = jobs.filter(j => j.status === 'registrado').reduce((sum, job) => sum + job.value, 0);
+            const totalAdvanced = jobs.filter(j => j.status === 'antecipacao_solicitada').reduce((sum, job) => sum + job.value, 0);
+            const totalReceivedCurrentMonth = currentMonthJobs.filter(j => j.status === 'pago').reduce((sum, job) => sum + job.value, 0);
+
+            uniqueClientsEl.textContent = uniqueClients.size;
+            jobsLast7DaysEl.textContent = jobsLast7Days;
+            totalReceivableEl.textContent = formatCurrency(totalReceivable);
+            totalAdvancedEl.textContent = formatCurrency(totalAdvanced);
+            totalReceivedEl.textContent = formatCurrency(totalReceivedCurrentMonth);
+            
+            renderJobsTable(jobs);
+            renderPaymentHistory(jobs);
+            const monthlyData = calculateMonthlyData(jobs);
+            renderLineChart(monthlyData);
+        }
+
+        function renderJobsTable(jobs) {
+            const unpaidJobs = jobs.filter(j => j.status !== 'pago');
+            unpaidJobs.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+            jobsTable.innerHTML = '';
+            if (unpaidJobs.length === 0) {
+                 jobsTable.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400">Nenhum trabalho pendente.</td></tr>`;
+                 return;
+            }
+            unpaidJobs.forEach(job => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700 hover:bg-gray-700/50 transition-colors';
+                let statusBadge, actionButtons;
+                const disableActions = job.status === 'exclusao_solicitada';
+
+                switch(job.status) {
+                    case 'registrado':
+                        statusBadge = `<span class="bg-blue-500 text-white px-2 py-1 text-xs rounded-full">Registrado</span>`;
+                        break;
+                    case 'antecipacao_solicitada':
+                        statusBadge = `<span class="bg-yellow-500 text-gray-900 px-2 py-1 text-xs rounded-full">Antecipação Solicitada</span>`;
+                        break;
+                    case 'exclusao_solicitada':
+                         statusBadge = `<span class="bg-red-500 text-white px-2 py-1 text-xs rounded-full">Exclusão Solicitada</span>`;
+                         break;
+                    default:
+                         statusBadge = `<span class="bg-gray-500 text-white px-2 py-1 text-xs rounded-full">Desconhecido</span>`;
+                }
+
+                actionButtons = `
+                    <div class="flex items-center justify-center gap-2">
+                         <button data-id="${job.id}" class="edit-job-btn p-2 rounded-md ${disableActions ? 'text-gray-600 cursor-not-allowed' : 'text-blue-400 hover:bg-blue-500/20'}" ${disableActions ? 'disabled' : ''}>
+                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L14.732 3.732z"></path></svg>
+                         </button>
+                         <button data-id="${job.id}" class="request-delete-btn p-2 rounded-md ${disableActions ? 'text-gray-600 cursor-not-allowed' : 'text-red-400 hover:bg-red-500/20'}" ${disableActions ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                         </button>
+                         ${job.status === 'registrado' ? `<button data-id="${job.id}" class="request-advance-btn text-xs font-medium rounded-lg px-2 py-1 transition-colors bg-yellow-500 text-gray-900 hover:bg-yellow-600">Antecipar</button>` : ''}
+                         ${job.status === 'antecipacao_solicitada' ? `<button data-id="${job.id}" class="cancel-advance-btn text-xs font-medium rounded-lg px-2 py-1 transition-colors bg-gray-500 text-white hover:bg-gray-600">Cancelar</button>` : ''}
+                    </div>
+                `;
+
+                row.innerHTML = `<td class="p-3 text-sm">${formatDate(job.createdAt)}</td><td class="p-3 font-medium">${job.clientName}</td><td class="p-3 text-sm text-gray-400">${job.jobType || 'N/A'}</td><td class="p-3 text-green-400 font-semibold">${formatCurrency(job.value)}</td><td class="p-3">${statusBadge}</td><td class="p-3">${actionButtons}</td>`;
+                jobsTable.appendChild(row);
+            });
+        }
+        
+        function renderPaymentHistory(jobs) {
+            const paidJobs = jobs.filter(j => j.status === 'pago');
+            paidJobs.sort((a, b) => (b.paidAt?.toMillis() || 0) - (a.paidAt?.toMillis() || 0));
+            paymentHistoryTable.innerHTML = '';
+            if (paidJobs.length === 0) {
+                 paymentHistoryTable.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">Nenhum pagamento recebido.</td></tr>`;
+                 return;
+            }
+            paidJobs.forEach(job => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700';
+                row.innerHTML = `
+                    <td class="p-3 text-sm">${formatDateTime(job.paidAt)}</td>
+                    <td class="p-3 font-medium">${job.clientName}</td>
+                    <td class="p-3 text-sm text-gray-400">${job.jobType || 'N/A'}</td>
+                    <td class="p-3 text-green-400 font-semibold">${formatCurrency(job.value)}</td>`;
+                paymentHistoryTable.appendChild(row);
+            });
+        }
+
+        function renderRankingTable(users) {
+            users.sort((a, b) => (b.totalVideos || 0) - (a.totalVideos || 0));
+            rankingTable.innerHTML = '';
+            if (users.length === 0) {
+                rankingTable.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-400">Nenhum colaborador no ranking.</td></tr>`;
+                rankingLeader.textContent = '';
+                return;
+            }
+
+            if (users[0].fullName) {
+                rankingLeader.innerHTML = `🏆 O colaborador em destaque é: <span class="font-bold">${users[0].fullName}</span>`;
+            } else {
+                rankingLeader.innerHTML = '';
+            }
+
+            users.forEach((user, index) => {
+                const rank = index + 1;
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700';
+                if (rank === 1) {
+                    row.classList.add('bg-yellow-500/10');
+                }
+                row.innerHTML = `<td class="p-3 font-bold">${rank === 1 ? '👑 1' : rank}</td><td class="p-3">${user.fullName || 'Carregando...'}</td><td class="p-3 font-semibold">${user.totalVideos || 0}</td>`;
+                rankingTable.appendChild(row);
+            });
+        }
+        
+        function calculateMonthlyData(jobs) {
+            const monthlyData = {};
+            jobs.forEach(job => {
+                const date = job.createdAt?.toDate();
+                if(!date) return;
+                const monthYearKey = `${date.getFullYear()}-${String(date.getMonth()).padStart(2, '0')}`;
+                if (!monthlyData[monthYearKey]) {
+                    monthlyData[monthYearKey] = { totalValue: 0, label: date.toLocaleString('pt-BR', { month: 'short', year: 'numeric' }) };
+                }
+                monthlyData[monthYearKey].totalValue += job.value;
+            });
+            return monthlyData;
+        }
+
+        function renderLineChart(monthlyData) {
+            const ctx = document.getElementById('performance-chart').getContext('2d');
+            
+            const sortedMonths = Object.keys(monthlyData).sort();
+            const labels = sortedMonths.map(key => monthlyData[key].label);
+            const data = sortedMonths.map(key => monthlyData[key].totalValue);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)');
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+
+            const chartData = {
+                labels: labels,
+                datasets: [{
+                    label: 'Faturamento',
+                    data: data,
+                    fill: true,
+                    backgroundColor: gradient,
+                    borderColor: '#3B82F6',
+                    tension: 0.4,
+                    pointBackgroundColor: '#FFF',
+                    pointBorderColor: '#3B82F6',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            };
+
+            const config = {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { 
+                                color: '#9CA3AF',
+                                callback: (value) => formatCurrency(value)
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#9CA3AF' },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Valor: ${formatCurrency(context.parsed.y)}`
+                            }
+                        }
+                    }
+                }
+            };
+            
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            performanceChart = new Chart(ctx, config);
+        }
+        
+        function triggerConfetti() {
+            const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                const isBalloon = Math.random() > 0.8;
+                confetti.className = isBalloon ? 'confetti balloon' : 'confetti piece';
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = `${Math.random() * 2 + 3}s`;
+                confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+                confettiContainer.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+        
+        // Modal Handlers
+        cancelEditBtn.addEventListener('click', () => hideModal(editJobModal));
+        cancelDeleteBtn.addEventListener('click', () => hideModal(deleteRequestModal));
+        cancelEditProfileBtn.addEventListener('click', () => hideModal(editProfileModal));
+        
+        profileButton.addEventListener('click', () => {
+            if (currentUserData) {
+                editProfileForm.editFullName.value = currentUserData.fullName;
+                editProfileForm.editPhone.value = currentUserData.phone;
+                editProfileForm.editAddress.value = currentUserData.address;
+                editProfileForm.editCity.value = currentUserData.city;
+                editProfileForm.editRole.value = currentUserData.role;
+                showModal(editProfileModal);
+            }
+        });
+
+        editProfileForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newFullName = editProfileForm.editFullName.value;
+            const updatedData = {
+                fullName: newFullName,
+                phone: editProfileForm.editPhone.value,
+                address: editProfileForm.editAddress.value,
+                city: editProfileForm.editCity.value,
+                role: editProfileForm.editRole.value,
+            };
+
+            const userDocRef = doc(db, "collaborators", currentUser.uid);
+            const rankingDocRef = doc(db, "rankings", currentUser.uid);
+
+            try {
+                await updateDoc(userDocRef, updatedData);
+                // Also update the name in the ranking document for consistency
+                if (currentUserData.fullName !== newFullName) {
+                    await updateDoc(rankingDocRef, { fullName: newFullName });
+                }
+                
+                currentUserData = {...currentUserData, ...updatedData};
+                userNameHeader.textContent = newFullName.split(' ')[0];
+                hideModal(editProfileModal);
+                showToast("Perfil atualizado com sucesso!");
+            } catch (error) {
+                console.error("Profile update error:", error);
+                alert("Erro ao atualizar o perfil.");
+            }
+        });
+
+        editJobForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const jobId = editJobForm.editJobId.value;
+            let jobType = editJobForm.editJobType.value;
+            if (jobType === 'outro') {
+                jobType = editJobForm.editCustomJobType.value;
+            }
+
+            const updatedData = {
+                clientName: editJobForm.editClientName.value,
+                jobType: jobType,
+                value: parseFloat(editJobForm.editJobValue.value)
+            };
+
+            const jobDocRef = doc(db, "collaborators", currentUser.uid, "jobs", jobId);
+            try {
+                await updateDoc(jobDocRef, updatedData);
+                hideModal(editJobModal);
+                showToast("Registro atualizado com sucesso!");
+            } catch (error) {
+                alert("Erro ao atualizar o registro.");
+            }
+        });
+        
+        deleteRequestForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const jobId = deleteRequestForm.deleteJobId.value;
+            const reason = deleteRequestForm.deleteReason.value;
+
+            const jobDocRef = doc(db, "collaborators", currentUser.uid, "jobs", jobId);
+            try {
+                await updateDoc(jobDocRef, {
+                    status: 'exclusao_solicitada',
+                    deletionReason: reason
+                });
+                hideModal(deleteRequestModal);
+                showToast("Solicitação de exclusão enviada!");
+            } catch (error) {
+                alert("Erro ao enviar solicitação.");
+            }
+        });
+
+        document.addEventListener('click', async (e) => {
+            const target = e.target.closest('button');
+            if (!target) return;
+            
+            // Advance payment buttons
+            const isRequest = target.classList.contains('request-advance-btn');
+            const isCancel = target.classList.contains('cancel-advance-btn');
+            if (isRequest || isCancel) {
+                const jobId = target.dataset.id;
+                if (!jobId || !currentUser) return;
+
+                const newStatus = isRequest ? 'antecipacao_solicitada' : 'registrado';
+                const jobDocRef = doc(db, "collaborators", currentUser.uid, "jobs", jobId);
+                
+                try { 
+                    const updateData = { status: newStatus };
+                    if(newStatus === 'pago') {
+                        updateData.paidAt = serverTimestamp();
+                    }
+                    await updateDoc(jobDocRef, updateData); 
+                } 
+                catch (error) { alert(`Não foi possível alterar o status.`); }
+                return;
+            }
+            
+            // Edit button
+            if (target.classList.contains('edit-job-btn')) {
+                const jobId = target.dataset.id;
+                const job = allJobs.find(j => j.id === jobId);
+                if (job) {
+                    editJobForm.editJobId.value = job.id;
+                    editJobForm.editClientName.value = job.clientName;
+                    editJobForm.editJobValue.value = job.value;
+                    
+                    const defaultTypes = ['Reels', 'Vídeo de Conteúdo', 'Vídeo Institucional', 'Vídeo de Aulas'];
+                    if (defaultTypes.includes(job.jobType)) {
+                        editJobForm.editJobType.value = job.jobType;
+                        editCustomJobTypeContainer.classList.add('hidden');
+                        editCustomJobTypeContainer.querySelector('input').required = false;
+                    } else {
+                        editJobForm.editJobType.value = 'outro';
+                        editCustomJobTypeContainer.classList.remove('hidden');
+                        editCustomJobTypeContainer.querySelector('input').required = true;
+                        editJobForm.editCustomJobType.value = job.jobType;
+                    }
+                    
+                    showModal(editJobModal);
+                }
+                return;
+            }
+
+            // Request delete button
+            if (target.classList.contains('request-delete-btn')) {
+                const jobId = target.dataset.id;
+                deleteRequestForm.deleteJobId.value = jobId;
+                deleteRequestForm.reset();
+                showModal(deleteRequestModal);
+                return;
+            }
+        });
+
+    </script>
+</body>
+</html>
+
